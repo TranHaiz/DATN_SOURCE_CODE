@@ -14,21 +14,41 @@
 #ifndef _BOOTLOADER_H_
 #define _BOOTLOADER_H_
 /* Includes ----------------------------------------------------------- */
+#include "memory_info.h"
 #include "stm32l4xx_hal.h"
 
 #include <stdbool.h>
 #include <stdint.h>
 
 /* Public defines ----------------------------------------------------- */
-#define BOOTLOADER_START_ADRESS (0x8000000)   // Default start address MCU
-#define BOOT_LOADER_SIZE        (0x8000)      // 32KB for bootloader
-#define APP_INFORMATION_SIZE    (0x200)       // 512B for application information
-#define APP_SIZE                (240 * 1024)  // 240KB for application
-#define APP_INF_START_ADRRESS   (BOOTLOADER_START_ADRESS + BOOT_LOADER_SIZE)
-#define APP_1_START_ADRESS      (APP_INF_START_ADRRESS + APP_INFORMATION_SIZE)
-#define APP_2_START_ADRESS      (APP_1_START_ADRESS + APP_SIZE)
+#define BOOTLOADER_START_TIMEOUT        (15)        // 5 seconds timeout for bootloader
+#define BOOTLOADER_PROGRESS_TIMEOUT     (120)       // 2 minutes progress time
+#define BOOTLOADER_JUMP_NEW_APP_TIMEOUT (30)        // 30 seconds progress time
+#define BOOTLOADER_DATA_BUF_SIZE        (1024 * 2)  // 2 KB data buffer size
 
 /* Public enumerate/structure ----------------------------------------- */
+typedef enum
+{
+  BOOTLOADER_IDLE = 0,
+  BOOTLOADER_DATA__RECEIVE_PROCESS,
+  BOOTLOADER_DATA_HANDLE_PROCESS,
+} bootloader_status_t;
+
+typedef struct
+{
+  // Timeout boolean information
+  bool     is_timeout;
+  uint16_t current_second;
+  // Current status of bootloader
+  bootloader_status_t status;
+  // Handle data receive
+  bool     is_data_received;
+  uint16_t curr_data_length;
+  uint8_t  data_buf[BOOTLOADER_DATA_BUF_SIZE];
+  // Is update Firmware
+  bool is_update_app;
+} bootloader_info_t;
+
 typedef struct
 {
   uint32_t stack_addr;
@@ -37,8 +57,11 @@ typedef struct
 
 /* Public macros ------------------------------------------------------ */
 /* Public variables --------------------------------------------------- */
+extern bootloader_info_t g_bootloader_info;
+
 /* Public function prototypes ----------------------------------------- */
 void bootloader_jump_to_app(uint32_t address);
+bool bootloader_crc_check(uint32_t start_address, uint32_t size, uint32_t crc_value);
 
 #endif /*End file _BOOTLOADER_H_*/
 

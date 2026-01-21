@@ -18,6 +18,7 @@
 /* Includes ----------------------------------------------------------- */
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 #include <stm32l4xx_hal.h>
 
 /* Public defines ----------------------------------------------------- */

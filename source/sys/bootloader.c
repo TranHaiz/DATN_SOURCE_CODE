@@ -15,11 +15,12 @@
 
 #include "sys.h"
 
-
 /* Private defines ---------------------------------------------------- */
 /* Private enumerate/structure ---------------------------------------- */
 /* Private macros ----------------------------------------------------- */
 /* Public variables --------------------------------------------------- */
+bootloader_info_t g_bootloader_info = { 0 };
+
 /* Private variables -------------------------------------------------- */
 /* Private function prototypes ---------------------------------------- */
 /* Function definitions ----------------------------------------------- */
@@ -31,8 +32,6 @@ void bootloader_jump_to_app(uint32_t address)
     return;
 
   __disable_irq();
-
-  sys_deinit();
 
   SysTick->CTRL = 0;
   SysTick->LOAD = 0;
