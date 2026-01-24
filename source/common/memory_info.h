@@ -86,8 +86,9 @@ typedef enum
 
 typedef enum
 {
-  APP_1 = 1,
-  APP_2 = 2,
+  APP_UNKNOWN = 0,
+  APP_1       = 1,
+  APP_2       = 2,
 } app_select_t;
 
 typedef struct
@@ -105,6 +106,13 @@ typedef struct
 extern app_information_t *g_device_info;
 
 /* Public function prototypes ----------------------------------------- */
+/**
+ * @brief      Initialize RAM memory information from flash, reset to default
+ *
+ * @note     This function just for testing and develop, can be removed in production
+ */
+void ram_memory_info_init(void);
+
 #endif /*End file _FLASH_INFORMATION_H_*/
 
 /* End of file -------------------------------------------------------- */

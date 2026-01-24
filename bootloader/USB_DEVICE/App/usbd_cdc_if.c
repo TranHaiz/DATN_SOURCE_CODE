@@ -24,6 +24,10 @@
 /* USER CODE BEGIN INCLUDE */
 #include "bootloader.h"
 
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
 /* USER CODE END INCLUDE */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -242,31 +246,8 @@ static int8_t CDC_Receive_FS(uint8_t *Buf, uint32_t *Len)
   if (*Len == 0)
     return USBD_OK;
 
-  if (memcmp(UserRxBufferFS, "START", 5) == 0)
-  {
-    g_bootloader_info.status = BOOTLOADER_DATA__RECEIVE_PROCESS;
-  }
-  else if (memcmp(UserRxBufferFS, "END", 3) == 0)
-  {
-    g_bootloader_info.status = BOOTLOADER_DATA_HANDLE_PROCESS;
-  }
-  else if (memcmp(UserRxBufferFS, "UPDATE", 6) == 0)
-  {
-    g_bootloader_info.is_update_app = true;
-  }
-  else if ((g_bootloader_info.curr_data_length + *Len) <= 2048)
-  {
-    memcpy(&g_bootloader_info.data_buf[g_bootloader_info.curr_data_length], UserRxBufferFS, *Len);
-    g_bootloader_info.curr_data_length += *Len;
-  }
-  else
-  {
-    // overflow → reset buffer
-    g_bootloader_info.curr_data_length = 0;
-  }
-
-  // Set flag data received
-  g_bootloader_info.is_data_received = true;
+  // Handle data received
+  bootloader_handle_data_receive(UserRxBufferFS, *Len);
 
   // Set up for next reception
   USBD_CDC_SetRxBuffer(&hUsbDeviceFS, UserRxBufferFS);
@@ -326,7 +307,6 @@ static int8_t CDC_TransmitCplt_FS(uint8_t *Buf, uint32_t *Len, uint8_t epnum)
 }
 
 /* USER CODE BEGIN PRIVATE_FUNCTIONS_IMPLEMENTATION */
-
 /* USER CODE END PRIVATE_FUNCTIONS_IMPLEMENTATION */
 
 /**

@@ -26,6 +26,11 @@
 #define BOOTLOADER_JUMP_NEW_APP_TIMEOUT (30)        // 30 seconds progress time
 #define BOOTLOADER_DATA_BUF_SIZE        (1024 * 2)  // 2 KB data buffer size
 
+#define BOOTLOADER_CMD_START            "START"
+#define BOOTLOADER_CMD_END              "END"
+#define BOOTLOADER_CMD_UPDATE           "UPDATE"
+#define BOOTLOADER_CMD_INFO             "INFO="
+
 /* Public enumerate/structure ----------------------------------------- */
 typedef enum
 {
@@ -41,9 +46,12 @@ typedef struct
   uint16_t current_second;
   // Current status of bootloader
   bootloader_status_t status;
+  // Received data information
+  bool is_receive_data_info;
   // Handle data receive
   bool     is_data_received;
   uint16_t curr_data_length;
+  uint32_t total_data_length;
   uint8_t  data_buf[BOOTLOADER_DATA_BUF_SIZE];
   // Is update Firmware
   bool is_update_app;
@@ -60,8 +68,26 @@ typedef struct
 extern bootloader_info_t g_bootloader_info;
 
 /* Public function prototypes ----------------------------------------- */
+/**
+ * @brief      This function jumps to application at specified address
+ * @param[in]  address: Start address of application
+ */
 void bootloader_jump_to_app(uint32_t address);
-bool bootloader_crc_check(uint32_t start_address, uint32_t size, uint32_t crc_value);
+
+/**
+ * @brief his function handles data received in bootloader via USB CDC or other interface
+ */
+void bootloader_handle_data_receive(uint8_t *buf, uint32_t len);
+
+/**
+ * @brief      This function checks the CRC of application area
+ * @return     true if CRC matches, false otherwise
+ */
+bool bootloader_checksum_check(uint32_t start_address, uint32_t size, uint8_t crc_value);
+
+/**
+ * @brief      This function cleans the flash area of the non-running application
+ */
 void bootloader_clean_flash_app_area(void);
 
 #endif /*End file _BOOTLOADER_H_*/

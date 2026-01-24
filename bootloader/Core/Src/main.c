@@ -46,9 +46,13 @@
 
 /* Private macro -------------------------------------------------------------*/
 /* USER CODE BEGIN PM */
-#define USB_RESPONSE_ACK() CDC_Transmit_FS((uint8_t *) "ACK", 3)
-#define REQUEST_APP_1()    CDC_Transmit_FS((uint8_t *) "APP_1", 5)
-#define REQUEST_APP_2()    CDC_Transmit_FS((uint8_t *) "APP_2", 5)
+#define USB_RESPONSE_ACK()  CDC_Transmit_FS((uint8_t *) "ACK", 3)
+#define USB_RESPONSE_NACK() CDC_Transmit_FS((uint8_t *) "NACK", 4)
+#define REQUEST_APP_1()     CDC_Transmit_FS((uint8_t *) "APP_1", 5)
+#define REQUEST_APP_2()     CDC_Transmit_FS((uint8_t *) "APP_2", 5)
+#define START_TIMER()       HAL_TIM_Base_Start_IT(&htim15)
+#define STOP_TIMER()        HAL_TIM_Base_Stop_IT(&htim15)
+
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
@@ -96,7 +100,9 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
  * @retval int
  */
 int main(void)
+
 {
+  ram_memory_info_init();
   /* USER CODE BEGIN 1 */
   if (g_device_info->is_bootloader_mode != BOOTLOADER_MODE_ENABLE)
   {
@@ -141,17 +147,19 @@ int main(void)
   {
     start_addr = APP_2_START_ADRESS;
   }
+  // Unknown app, current APP_2 request app 1 to update
   else
   {
     start_addr = APP_1_START_ADRESS;
   }
 
   // Wait for receiving data
-  HAL_TIM_Base_Start_IT(&htim15);
+  START_TIMER();
   while (!g_bootloader_info.is_timeout && (g_bootloader_info.status != BOOTLOADER_DATA__RECEIVE_PROCESS))
   {
     HAL_Delay(1);
   }
+  STOP_TIMER();
 
   // Check if timeout before receiving data
   if (g_bootloader_info.status != BOOTLOADER_DATA__RECEIVE_PROCESS)
@@ -165,6 +173,7 @@ int main(void)
     {
       REQUEST_APP_2();
     }
+    // Unknown app, current APP_2 request app 1 to update
     else
     {
       REQUEST_APP_1();
@@ -174,6 +183,27 @@ int main(void)
     g_bootloader_info.is_timeout     = false;
   }
 
+  // Wait for receiving info about new application
+  START_TIMER();
+  while (!g_bootloader_info.is_timeout && (!g_bootloader_info.is_receive_data_info))
+  {
+    HAL_Delay(1);
+  }
+  STOP_TIMER();
+  // Check if timeout before receiving info
+  if (!g_bootloader_info.is_receive_data_info)
+  {
+    USB_RESPONSE_NACK();
+    bsp_pwr_reboot();
+  }
+  else
+  {
+    USB_RESPONSE_ACK();
+    g_bootloader_info.current_second = 0;
+    g_bootloader_info.is_timeout     = false;
+  }
+
+  START_TIMER();
   // Receiving data process
   while (!g_bootloader_info.is_timeout && (g_bootloader_info.status == BOOTLOADER_DATA__RECEIVE_PROCESS))
   {
@@ -186,6 +216,7 @@ int main(void)
     }
     HAL_Delay(1);
   }
+  STOP_TIMER();
 
   // Check if timeout before handling data
   if (g_bootloader_info.status != BOOTLOADER_DATA_HANDLE_PROCESS)
@@ -199,6 +230,27 @@ int main(void)
     g_bootloader_info.is_timeout     = false;
   }
 
+  // Check CRC before updating firmware
+  if (g_device_info->current_app == APP_1)
+  {
+    if (!bootloader_checksum_check(APP_2_START_ADRESS, g_device_info->app_2_size, g_device_info->app_2_crc))
+    {
+      USB_RESPONSE_NACK();
+      bsp_pwr_reboot();
+    }
+  }
+  // Unknown app, current APP_2 request app 1 to update
+  else
+  {
+    if (!bootloader_checksum_check(APP_1_START_ADRESS, g_device_info->app_1_size, g_device_info->app_1_crc))
+    {
+      USB_RESPONSE_NACK();
+      bsp_pwr_reboot();
+    }
+  }
+
+  START_TIMER();
+  // Jump to new application if CRC is correct and request update
   while (!g_bootloader_info.is_timeout && (g_bootloader_info.status == BOOTLOADER_DATA_HANDLE_PROCESS))
   {
     if (g_bootloader_info.is_update_app)
@@ -208,6 +260,7 @@ int main(void)
       {
         g_device_info->current_app = APP_2;
       }
+      // Unknown app, current APP_2 update app 1
       else
       {
         g_device_info->current_app = APP_1;
@@ -217,6 +270,7 @@ int main(void)
     }
     HAL_Delay(1);
   }
+  STOP_TIMER();
 
   // If timeout, reboot system, no update firmware
   g_device_info->is_bootloader_mode = BOOTLOADER_MODE_DISABLE;
