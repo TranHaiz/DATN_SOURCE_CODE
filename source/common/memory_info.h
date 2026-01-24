@@ -19,7 +19,6 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-
 /* Public defines ----------------------------------------------------- */
 // clang-format off
 /*
@@ -79,7 +78,13 @@
 #define APP_2_START_ADRESS            (APP_1_START_ADRESS + APP_SIZE)
 
 /* Public enumerate/structure ----------------------------------------- */
-typedef enum 
+typedef enum
+{
+  BOOTLOADER_MODE_ENABLE  = 3,
+  BOOTLOADER_MODE_DISABLE = 0,
+} bootloader_mode_t;
+
+typedef enum
 {
   APP_1 = 1,
   APP_2 = 2,
@@ -87,12 +92,12 @@ typedef enum
 
 typedef struct
 {
-  uint8_t      is_bootloader_mode;
-  app_select_t current_app;  // 1: app1, 2: app2
-  uint32_t     app_1_size;
-  uint32_t     app_2_size;
-  uint32_t     app_1_crc;
-  uint32_t     app_2_crc;
+  bootloader_mode_t is_bootloader_mode;
+  app_select_t      current_app;  // 1: app1, 2: app2
+  uint32_t          app_1_size;
+  uint32_t          app_2_size;
+  uint32_t          app_1_crc;
+  uint32_t          app_2_crc;
 } app_information_t;
 
 /* Public macros ------------------------------------------------------ */

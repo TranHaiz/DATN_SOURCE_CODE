@@ -25,8 +25,6 @@
 #define BOOTLOADER_PROGRESS_TIMEOUT     (120)       // 2 minutes progress time
 #define BOOTLOADER_JUMP_NEW_APP_TIMEOUT (30)        // 30 seconds progress time
 #define BOOTLOADER_DATA_BUF_SIZE        (1024 * 2)  // 2 KB data buffer size
-#define BOOTLOADER_MODE_ENABLE          (0x03)
-#define BOOTLOADER_MODE_DISABLE         (0x00)
 
 /* Public enumerate/structure ----------------------------------------- */
 typedef enum
