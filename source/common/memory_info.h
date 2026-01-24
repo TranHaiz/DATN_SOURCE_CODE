@@ -19,45 +19,87 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+
 /* Public defines ----------------------------------------------------- */
+// clang-format off
+/*
+ * ====================== FLASH MEMORY MAP ============================
+ *
+ *  Flash size: FULL_SIZE_FLASH = 512KB (0x80000)
+ *
+ *  0x08000000  ----------------------------------------------
+ *  |                  Bootloader (32KB)                     |
+ *  |  BOOTLOADER_START_ADRESS                              |
+ *  |  Size: BOOT_LOADER_SIZE = 0x8000                      |
+ *  0x08008000  ----------------------------------------------
+ *  |                Application 1 (APP_1)                   |
+ *  |  Start: APP_1_START_ADRESS                            |
+ *  |  Size : APP_SIZE = (FULL_SIZE_FLASH - BOOT_LOADER_SIZE)
+ *  |                       / 2  (≈ 240KB)                   |
+ *  ---------------------------------------------------------
+ *  |                Application 2 (APP_2)                   |
+ *  |  Start: APP_2_START_ADRESS = APP_1_START_ADRESS        |
+ *  |                       + APP_SIZE                       |
+ *  |  Size : APP_SIZE                                       |
+ *  ---------------------------------------------------------  End of flash
+ *
+ * ======================== SRAM MEMORY MAP ===========================
+ *
+ *  SRAM size: SRAM_FULL_SIZE = 128KB (0x20000)
+ *
+ *  0x20000000  ----------------------------------------------
+ *  |            Application code/data in SRAM               |
+ *  |  Start: SRAM_START_ADDRESS                            |
+ *  |  Size : CODE_SRAM_SIZE = 0x1FE00                      |
+ *  0x2001FE00  ----------------------------------------------
+ *  |          Application information structure             |
+ *  |  Start: APP_INFORMATION_START_ADDRESS                  |
+ *  |  Size : APP_INFORMATION_SIZE = SRAM_FULL_SIZE          |
+ *  |                              - CODE_SRAM_SIZE          |
+ *  |                              = 512 bytes (0x200)       |
+ *  0x20020000  ----------------------------------------------  End of SRAM
+ */
+// clang-format on
+
+#define SRAM_START_ADDRESS            (0x20000000)  // Start address of SRAM
+#define SRAM_FULL_SIZE                (0x20000)     // Full size SRAM
+#define CODE_SRAM_SIZE                (0x1FE00)
+
 #define PAGE_SIZE_FLASH               (2 * 1024)    // 2KB for page size flash memory
 #define FULL_SIZE_FLASH               (512 * 1024)  // 256KB for full size flash memory
 
-#define BOOTLOADER_START_ADRESS       (0x8000000)  // Default start address MCU
 #define BOOT_LOADER_SIZE              (0x8000)     // 32KB for bootloader
-#define APP_INFORMATION_START_ADDRESS (BOOTLOADER_START_ADRESS + BOOT_LOADER_SIZE)
-#define APP_INFORMATION_SIZE          (PAGE_SIZE_FLASH)  // 2KB for application information
-#define APP_SIZE                      ((FULL_SIZE_FLASH - BOOT_LOADER_SIZE - APP_INFORMATION_SIZE) / 2)  // 239KB
-#define APP_INF_START_ADRRESS         (BOOTLOADER_START_ADRESS + BOOT_LOADER_SIZE)
-#define APP_1_START_ADRESS            (APP_INF_START_ADRRESS + APP_INFORMATION_SIZE)
+#define BOOTLOADER_START_ADRESS       (0x8000000)  // Default start address MCU
+
+#define APP_INFORMATION_SIZE          (SRAM_FULL_SIZE - CODE_SRAM_SIZE)  // 512B for application information
+#define APP_INFORMATION_START_ADDRESS (SRAM_START_ADDRESS + CODE_SRAM_SIZE)
+
+#define APP_SIZE                      ((FULL_SIZE_FLASH - BOOT_LOADER_SIZE) / 2)  // 240KB
+#define APP_1_START_ADRESS            (BOOTLOADER_START_ADRESS + BOOT_LOADER_SIZE)
 #define APP_2_START_ADRESS            (APP_1_START_ADRESS + APP_SIZE)
 
 /* Public enumerate/structure ----------------------------------------- */
-typedef enum
+typedef enum 
 {
-  APP_1 = 0,
-  APP_2 = 1,
-} app_t;
+  APP_1 = 1,
+  APP_2 = 2,
+} app_select_t;
 
 typedef struct
 {
-  bool     is_bootloader_mode;
-  app_t    current_app;  // 0: app1, 1: app2
-  uint32_t app_1_size;
-  uint32_t app_2_size;
-  uint32_t app_1_crc;
-  uint32_t app_2_crc;
+  uint8_t      is_bootloader_mode;
+  app_select_t current_app;  // 1: app1, 2: app2
+  uint32_t     app_1_size;
+  uint32_t     app_2_size;
+  uint32_t     app_1_crc;
+  uint32_t     app_2_crc;
 } app_information_t;
 
 /* Public macros ------------------------------------------------------ */
 /* Public variables --------------------------------------------------- */
 extern app_information_t *g_device_info;
-extern app_information_t  g_new_device_info;
 
 /* Public function prototypes ----------------------------------------- */
-void memory_info_init(void);
-void memory_info_update_app_info(void);
-
 #endif /*End file _FLASH_INFORMATION_H_*/
 
 /* End of file -------------------------------------------------------- */

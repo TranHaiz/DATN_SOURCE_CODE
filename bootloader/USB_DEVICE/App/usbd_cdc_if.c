@@ -242,21 +242,21 @@ static int8_t CDC_Receive_FS(uint8_t *Buf, uint32_t *Len)
   if (*Len == 0)
     return USBD_OK;
 
-  if (memcmp(Buf, "START", 5) == 0)
+  if (memcmp(UserRxBufferFS, "START", 5) == 0)
   {
     g_bootloader_info.status = BOOTLOADER_DATA__RECEIVE_PROCESS;
   }
-  else if (memcmp(Buf, "END", 3) == 0)
+  else if (memcmp(UserRxBufferFS, "END", 3) == 0)
   {
     g_bootloader_info.status = BOOTLOADER_DATA_HANDLE_PROCESS;
   }
-  else if (memcmp(Buf, "UPDATE", 6) == 0)
+  else if (memcmp(UserRxBufferFS, "UPDATE", 6) == 0)
   {
     g_bootloader_info.is_update_app = true;
   }
   else if ((g_bootloader_info.curr_data_length + *Len) <= 2048)
   {
-    memcpy(&g_bootloader_info.data_buf[g_bootloader_info.curr_data_length], Buf, *Len);
+    memcpy(&g_bootloader_info.data_buf[g_bootloader_info.curr_data_length], UserRxBufferFS, *Len);
     g_bootloader_info.curr_data_length += *Len;
   }
   else

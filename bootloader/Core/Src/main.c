@@ -47,6 +47,8 @@
 /* Private macro -------------------------------------------------------------*/
 /* USER CODE BEGIN PM */
 #define USB_RESPONSE_ACK() CDC_Transmit_FS((uint8_t *) "ACK", 3)
+#define REQUEST_APP_1()    CDC_Transmit_FS((uint8_t *) "APP_1", 5)
+#define REQUEST_APP_2()    CDC_Transmit_FS((uint8_t *) "APP_2", 5)
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
@@ -70,7 +72,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
   if (htim->Instance == htim15.Instance)
   {
     g_bootloader_info.current_second++;
-    if (!g_bootloader_info.status == BOOTLOADER_IDLE && (g_bootloader_info.current_second >= BOOTLOADER_START_TIMEOUT))
+    if (g_bootloader_info.status == BOOTLOADER_IDLE && (g_bootloader_info.current_second >= BOOTLOADER_START_TIMEOUT))
     {
       g_bootloader_info.is_timeout = true;
     }
@@ -96,20 +98,20 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 int main(void)
 {
   /* USER CODE BEGIN 1 */
-  if (!g_device_info->is_bootloader_mode)
+  if (g_device_info->is_bootloader_mode != BOOTLOADER_MODE_ENABLE)
   {
     // bootloader_deinit();
-    if (g_device_info->current_app == APP_1)
+    if (g_device_info->current_app != APP_2)
     {
+      g_device_info->current_app = APP_1;
       bootloader_jump_to_app(APP_1_START_ADRESS);
     }
     else
     {
+      g_device_info->current_app = APP_2;
       bootloader_jump_to_app(APP_2_START_ADRESS);
     }
   }
-
-  memory_info_init();
 
   /* USER CODE END 1 */
 
@@ -144,15 +146,35 @@ int main(void)
     start_addr = APP_1_START_ADRESS;
   }
 
+  // Wait for receiving data
   HAL_TIM_Base_Start_IT(&htim15);
   while (!g_bootloader_info.is_timeout && (g_bootloader_info.status != BOOTLOADER_DATA__RECEIVE_PROCESS))
   {
-    __WFI();
+    HAL_Delay(1);
   }
 
-  USB_RESPONSE_ACK();
-  g_bootloader_info.current_second = 0;
+  // Check if timeout before receiving data
+  if (g_bootloader_info.status != BOOTLOADER_DATA__RECEIVE_PROCESS)
+  {
+    g_device_info->is_bootloader_mode = BOOTLOADER_MODE_DISABLE;
+    bsp_pwr_reboot();
+  }
+  else
+  {
+    if (g_device_info->current_app == APP_1)
+    {
+      REQUEST_APP_2();
+    }
+    else
+    {
+      REQUEST_APP_1();
+    }
+    bootloader_clean_flash_app_area();
+    g_bootloader_info.current_second = 0;
+    g_bootloader_info.is_timeout     = false;
+  }
 
+  // Receiving data process
   while (!g_bootloader_info.is_timeout && (g_bootloader_info.status == BOOTLOADER_DATA__RECEIVE_PROCESS))
   {
     if (g_bootloader_info.is_data_received)
@@ -162,10 +184,20 @@ int main(void)
       start_addr += bytes;
       USB_RESPONSE_ACK();
     }
-    HAL_Delay(10);
+    HAL_Delay(1);
   }
 
-  g_bootloader_info.current_second = 0;
+  // Check if timeout before handling data
+  if (g_bootloader_info.status != BOOTLOADER_DATA_HANDLE_PROCESS)
+  {
+    g_device_info->is_bootloader_mode = BOOTLOADER_MODE_DISABLE;
+    bsp_pwr_reboot();
+  }
+  else
+  {
+    g_bootloader_info.current_second = 0;
+    g_bootloader_info.is_timeout     = false;
+  }
 
   while (!g_bootloader_info.is_timeout && (g_bootloader_info.status == BOOTLOADER_DATA_HANDLE_PROCESS))
   {
@@ -174,18 +206,21 @@ int main(void)
       USB_RESPONSE_ACK();
       if (g_device_info->current_app == APP_1)
       {
-        g_new_device_info.current_app = APP_2;
-        memory_info_update_app_info();
+        g_device_info->current_app = APP_2;
       }
       else
       {
-        g_new_device_info.current_app = APP_1;
-        memory_info_update_app_info();
+        g_device_info->current_app = APP_1;
       }
+      g_device_info->is_bootloader_mode = BOOTLOADER_MODE_DISABLE;
       bsp_pwr_reboot();
     }
-    HAL_Delay(10);
+    HAL_Delay(1);
   }
+
+  // If timeout, reboot system, no update firmware
+  g_device_info->is_bootloader_mode = BOOTLOADER_MODE_DISABLE;
+  bsp_pwr_reboot();
   /* USER CODE END 2 */
 
   /* Infinite loop */

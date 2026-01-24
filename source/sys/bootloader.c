@@ -12,7 +12,7 @@
 
 /* Includes ----------------------------------------------------------- */
 #include "bootloader.h"
-
+#include "bsp_flash.h"
 #include "sys.h"
 
 /* Private defines ---------------------------------------------------- */
@@ -46,7 +46,23 @@ void bootloader_jump_to_app(uint32_t address)
   void (*app_reset)(void);
   app_reset = (void (*)(void)) vector->reset_handler;
 
+  __enable_irq();
+
   app_reset();
+}
+
+void  bootloader_clean_flash_app_area(void)
+{
+  if (g_device_info->current_app == APP_1)
+  {
+    uint32_t start_page = APP_2_START_ADRESS / FLASH_PAGE_SIZE;
+    bsp_flash_erase(start_page, APP_SIZE / FLASH_PAGE_SIZE);
+  }
+  else
+  {
+    uint32_t start_page = APP_1_START_ADRESS / FLASH_PAGE_SIZE;
+    bsp_flash_erase(start_page, APP_SIZE / FLASH_PAGE_SIZE);
+  }
 }
 
 /* Private definitions ----------------------------------------------- */

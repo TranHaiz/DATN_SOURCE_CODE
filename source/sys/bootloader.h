@@ -21,17 +21,19 @@
 #include <stdint.h>
 
 /* Public defines ----------------------------------------------------- */
-#define BOOTLOADER_START_TIMEOUT        (15)        // 5 seconds timeout for bootloader
+#define BOOTLOADER_START_TIMEOUT        (30)        // 5 seconds timeout for bootloader
 #define BOOTLOADER_PROGRESS_TIMEOUT     (120)       // 2 minutes progress time
 #define BOOTLOADER_JUMP_NEW_APP_TIMEOUT (30)        // 30 seconds progress time
 #define BOOTLOADER_DATA_BUF_SIZE        (1024 * 2)  // 2 KB data buffer size
+#define BOOTLOADER_MODE_ENABLE          (0x03)
+#define BOOTLOADER_MODE_DISABLE         (0x00)
 
 /* Public enumerate/structure ----------------------------------------- */
 typedef enum
 {
   BOOTLOADER_IDLE = 0,
-  BOOTLOADER_DATA__RECEIVE_PROCESS,
-  BOOTLOADER_DATA_HANDLE_PROCESS,
+  BOOTLOADER_DATA__RECEIVE_PROCESS,  // Receiving data process
+  BOOTLOADER_DATA_HANDLE_PROCESS,    // Waiting for handling data process
 } bootloader_status_t;
 
 typedef struct
@@ -62,6 +64,7 @@ extern bootloader_info_t g_bootloader_info;
 /* Public function prototypes ----------------------------------------- */
 void bootloader_jump_to_app(uint32_t address);
 bool bootloader_crc_check(uint32_t start_address, uint32_t size, uint32_t crc_value);
+void bootloader_clean_flash_app_area(void);
 
 #endif /*End file _BOOTLOADER_H_*/
 
