@@ -21,15 +21,17 @@
 #include <stdint.h>
 
 /* Public defines ----------------------------------------------------- */
-#define BOOTLOADER_START_TIMEOUT        (30)        // 5 seconds timeout for bootloader
-#define BOOTLOADER_PROGRESS_TIMEOUT     (120)       // 2 minutes progress time
-#define BOOTLOADER_JUMP_NEW_APP_TIMEOUT (30)        // 30 seconds progress time
-#define BOOTLOADER_DATA_BUF_SIZE        (1024 * 2)  // 2 KB data buffer size
+#define BOOTLOADER_START_TIMEOUT        (30)    // 5 seconds timeout for bootloader
+#define BOOTLOADER_PROGRESS_TIMEOUT     (120)   // 2 minutes progress time
+#define BOOTLOADER_JUMP_NEW_APP_TIMEOUT (30)    // 30 seconds progress time
+#define BOOTLOADER_DATA_BUF_SIZE        (1024)  // 1 KB data buffer size
 
 #define BOOTLOADER_CMD_START            "START"
 #define BOOTLOADER_CMD_END              "END"
 #define BOOTLOADER_CMD_UPDATE           "UPDATE"
 #define BOOTLOADER_CMD_INFO             "INFO="
+
+#define BOOTLOADER_CHUNK_SIZE_RECEIVE   (512)
 
 /* Public enumerate/structure ----------------------------------------- */
 typedef enum

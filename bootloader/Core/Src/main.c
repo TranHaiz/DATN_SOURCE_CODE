@@ -102,8 +102,9 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 int main(void)
 
 {
-  ram_memory_info_init();
   /* USER CODE BEGIN 1 */
+  uint32_t total_new_app_size = 0;
+  ram_memory_info_init();
   if (g_device_info->is_bootloader_mode != BOOTLOADER_MODE_ENABLE)
   {
     // bootloader_deinit();
@@ -201,16 +202,20 @@ int main(void)
     USB_RESPONSE_ACK();
     g_bootloader_info.current_second = 0;
     g_bootloader_info.is_timeout     = false;
+    total_new_app_size = (g_device_info->current_app == APP_1) ? g_device_info->app_2_size : g_device_info->app_1_size;
   }
 
   START_TIMER();
   // Receiving data process
   while (!g_bootloader_info.is_timeout && (g_bootloader_info.status == BOOTLOADER_DATA__RECEIVE_PROCESS))
   {
-    if (g_bootloader_info.is_data_received)
+    if (g_bootloader_info.is_data_received
+        && ((g_bootloader_info.curr_data_length >= BOOTLOADER_CHUNK_SIZE_RECEIVE)
+            || (g_bootloader_info.total_data_length >= total_new_app_size)))
     {
       uint32_t bytes = bsp_flash_write(start_addr, g_bootloader_info.data_buf, g_bootloader_info.curr_data_length);
       g_bootloader_info.is_data_received = false;
+      g_bootloader_info.curr_data_length = 0;
       start_addr += bytes;
       USB_RESPONSE_ACK();
     }
@@ -226,6 +231,7 @@ int main(void)
   }
   else
   {
+    USB_RESPONSE_ACK();
     g_bootloader_info.current_second = 0;
     g_bootloader_info.is_timeout     = false;
   }

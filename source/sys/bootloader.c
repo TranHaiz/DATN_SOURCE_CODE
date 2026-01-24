@@ -65,7 +65,7 @@ void bootloader_handle_data_receive(uint8_t *buf, uint32_t len)
   {
     g_bootloader_info.status = BOOTLOADER_DATA_HANDLE_PROCESS;
   }
-  else if (memcmp(buf, BOOTLOADER_CMD_UPDATE, strlen(BOOTLOADER_CMD_UPDATE) == 0))
+  else if (memcmp(buf, BOOTLOADER_CMD_UPDATE, strlen(BOOTLOADER_CMD_UPDATE)) == 0)
   {
     g_bootloader_info.is_update_app = true;
   }
