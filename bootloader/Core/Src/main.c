@@ -104,7 +104,7 @@ int main(void)
 {
   /* USER CODE BEGIN 1 */
   uint32_t total_new_app_size = 0;
-  ram_memory_info_init();
+  device_info_init();  // Load device info from Flash
   if (g_device_info->is_bootloader_mode != BOOTLOADER_MODE_ENABLE)
   {
     // bootloader_deinit();
@@ -166,6 +166,7 @@ int main(void)
   if (g_bootloader_info.status != BOOTLOADER_DATA__RECEIVE_PROCESS)
   {
     g_device_info->is_bootloader_mode = BOOTLOADER_MODE_DISABLE;
+    device_info_save();  // Save to Flash before reboot
     bsp_pwr_reboot();
   }
   else
@@ -227,6 +228,7 @@ int main(void)
   if (g_bootloader_info.status != BOOTLOADER_DATA_HANDLE_PROCESS)
   {
     g_device_info->is_bootloader_mode = BOOTLOADER_MODE_DISABLE;
+    device_info_save();  // Save to Flash before reboot
     bsp_pwr_reboot();
   }
   else
@@ -272,6 +274,7 @@ int main(void)
         g_device_info->current_app = APP_1;
       }
       g_device_info->is_bootloader_mode = BOOTLOADER_MODE_DISABLE;
+      device_info_save();  // Save to Flash before reboot
       bsp_pwr_reboot();
     }
     HAL_Delay(1);
@@ -280,6 +283,7 @@ int main(void)
 
   // If timeout, reboot system, no update firmware
   g_device_info->is_bootloader_mode = BOOTLOADER_MODE_DISABLE;
+  device_info_save();  // Save to Flash before reboot
   bsp_pwr_reboot();
   /* USER CODE END 2 */
 

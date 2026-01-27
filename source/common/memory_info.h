@@ -33,14 +33,19 @@
  *  0x08008000  ----------------------------------------------
  *  |                Application 1 (APP_1)                   |
  *  |  Start: APP_1_START_ADRESS                            |
- *  |  Size : APP_SIZE = (FULL_SIZE_FLASH - BOOT_LOADER_SIZE)
- *  |                       / 2  (≈ 240KB)                   |
- *  ---------------------------------------------------------
+ *  |  Size : APP_SIZE = (FULL_SIZE_FLASH - BOOT_LOADER_SIZE |
+ *  |                     - DEVICE_INFO_SIZE) / 2 = 239KB    |
+ *  |                     = 0x3BC00                          |
+ *  0x08043C00  ----------------------------------------------
  *  |                Application 2 (APP_2)                   |
  *  |  Start: APP_2_START_ADRESS = APP_1_START_ADRESS        |
  *  |                       + APP_SIZE                       |
- *  |  Size : APP_SIZE                                       |
- *  ---------------------------------------------------------  End of flash
+ *  |  Size : APP_SIZE = 239KB = 0x3BC00                     |
+ *  0x0807F800  ----------------------------------------------
+ *  |              Device Info (2KB - last page)             |
+ *  |  Start: DEVICE_INFO_FLASH_ADDRESS                      |
+ *  |  Size : DEVICE_INFO_SIZE = PAGE_SIZE_FLASH = 2KB       |
+ *  0x08080000  ----------------------------------------------  End of flash
  *
  * ======================== SRAM MEMORY MAP ===========================
  *
@@ -73,7 +78,14 @@
 #define APP_INFORMATION_SIZE          (SRAM_FULL_SIZE - CODE_SRAM_SIZE)  // 512B for application information
 #define APP_INFORMATION_START_ADDRESS (SRAM_START_ADDRESS + CODE_SRAM_SIZE)
 
-#define APP_SIZE                      ((FULL_SIZE_FLASH - BOOT_LOADER_SIZE) / 2)  // 240KB
+// Device info stored in Flash (last page of flash: page 255)
+#define DEVICE_INFO_SIZE              (PAGE_SIZE_FLASH)  // 2KB for device info
+#define DEVICE_INFO_FLASH_PAGE        (255)              // Last page (0x0807F800 - 0x0807FFFF)
+#define DEVICE_INFO_FLASH_ADDRESS     (BOOTLOADER_START_ADRESS + (DEVICE_INFO_FLASH_PAGE * PAGE_SIZE_FLASH))
+#define DEVICE_INFO_MAGIC_NUMBER      (0xDEADBEEFU)  // Magic number to verify valid data
+
+// App size calculation: (Total Flash - Bootloader - Device Info) / 2
+#define APP_SIZE                      ((FULL_SIZE_FLASH - BOOT_LOADER_SIZE - DEVICE_INFO_SIZE) / 2)  // 239KB each
 #define APP_1_START_ADRESS            (BOOTLOADER_START_ADRESS + BOOT_LOADER_SIZE)
 #define APP_2_START_ADRESS            (APP_1_START_ADRESS + APP_SIZE)
 
@@ -93,23 +105,42 @@ typedef enum
 
 typedef struct
 {
+  uint32_t          magic_number;  // Magic number to verify valid data
   bootloader_mode_t is_bootloader_mode;
   app_select_t      current_app;  // 1: app1, 2: app2
   uint32_t          app_1_size;
   uint32_t          app_2_size;
   uint32_t          app_1_crc;
   uint32_t          app_2_crc;
+  uint32_t          checksum;  // Checksum for data integrity
 } app_information_t;
 
 /* Public macros ------------------------------------------------------ */
 /* Public variables --------------------------------------------------- */
 extern app_information_t *g_device_info;
+extern app_information_t  g_device_info_cache;
 
 /* Public function prototypes ----------------------------------------- */
 /**
- * @brief      Initialize RAM memory information from flash, reset to default
- *
- * @note     This function just for testing and develop, can be removed in production
+ * @brief      Initialize device info from Flash, load to RAM cache
+ *             If Flash data is invalid, reset to default values
+ */
+void device_info_init(void);
+
+/**
+ * @brief      Save device info from RAM cache to Flash
+ *             Call this before reboot to persist changes
+ */
+void device_info_save(void);
+
+/**
+ * @brief      Reset device info to default values and save to Flash
+ */
+void device_info_reset(void);
+
+/**
+ * @brief      Initialize RAM memory information (deprecated, use device_info_init)
+ * @note       Kept for backward compatibility
  */
 void ram_memory_info_init(void);
 

@@ -18,15 +18,19 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
-#include "usb_device.h"
+
 #include "gpio.h"
+#include "usb_device.h"
+
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "bootloader.h"
 #include "bsp_pwr.h"
 #include "memory_info.h"
-#include "bootloader.h"
+
 #include <stdbool.h>
+
 
 /* USER CODE END Includes */
 
@@ -72,12 +76,11 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 /* USER CODE END 0 */
 
 /**
-  * @brief  The application entry point.
-  * @retval int
-  */
+ * @brief  The application entry point.
+ * @retval int
+ */
 int main(void)
 {
-
   /* USER CODE BEGIN 1 */
 
   /* USER CODE END 1 */
@@ -88,6 +91,7 @@ int main(void)
   HAL_Init();
 
   /* USER CODE BEGIN Init */
+  device_info_init();  // Load device info from Flash
   /* USER CODE END Init */
 
   /* Configure the system clock */
@@ -118,9 +122,10 @@ int main(void)
         break;
       }
       g_device_info->is_bootloader_mode = BOOTLOADER_MODE_ENABLE;
+      device_info_save();  // Save to Flash before reboot
       bsp_pwr_reboot();
     }
-		HAL_Delay(500);
+    HAL_Delay(500);
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
