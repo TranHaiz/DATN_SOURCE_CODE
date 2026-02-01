@@ -14,6 +14,7 @@
 #ifndef _BOOTLOADER_H_
 #define _BOOTLOADER_H_
 /* Includes ----------------------------------------------------------- */
+#include "deivce_info.h"
 #include "memory_info.h"
 #include "stm32l4xx_hal.h"
 
@@ -56,7 +57,8 @@ typedef struct
   uint32_t total_data_length;
   uint8_t  data_buf[BOOTLOADER_DATA_BUF_SIZE];
   // Is update Firmware
-  bool is_update_app;
+  bool               is_update_app;
+  modem_t modem;
 } bootloader_info_t;
 
 typedef struct
@@ -70,6 +72,11 @@ typedef struct
 extern bootloader_info_t g_bootloader_info;
 
 /* Public function prototypes ----------------------------------------- */
+/**
+ * @brief      This function initializes the bootloader module
+ */
+void bootloader_init(void);
+
 /**
  * @brief      This function jumps to application at specified address
  * @param[in]  address: Start address of application

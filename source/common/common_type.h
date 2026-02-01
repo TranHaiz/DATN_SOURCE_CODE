@@ -22,9 +22,16 @@
 #include <stdlib.h>
 #include <string.h>
 
-
 /* Public defines ----------------------------------------------------- */
 /* Public enumerate/structure ----------------------------------------- */
+typedef enum
+{
+  STATUS_OK = 0,
+  STATUS_ERROR,
+  STATUS_BUSY,
+  STATUS_TIMEOUT
+} status_function_t;
+
 /* Public macros ------------------------------------------------------ */
 /* Public variables --------------------------------------------------- */
 /* Public function prototypes ----------------------------------------- */

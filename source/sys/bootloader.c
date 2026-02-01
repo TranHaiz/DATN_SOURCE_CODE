@@ -14,9 +14,12 @@
 #include "bootloader.h"
 
 #include "bsp_flash.h"
+#include "bsp_uart_bootloader.h"
 #include "sys.h"
 
 /* Private defines ---------------------------------------------------- */
+#define BLE_CONNECTED    "+CONNECTED"
+#define BLE_DISCONNECTED "+DISCONNECTED"
 
 /* Private enumerate/structure ---------------------------------------- */
 /* Private macros ----------------------------------------------------- */
@@ -26,8 +29,14 @@ bootloader_info_t g_bootloader_info = { 0 };
 /* Private variables -------------------------------------------------- */
 /* Private function prototypes ---------------------------------------- */
 static bool check_info_request(uint8_t *buf, uint32_t rx_len);
+static void bootloader_uart_rx_callback(void);
 
 /* Function definitions ----------------------------------------------- */
+void bootloader_init(void)
+{
+  bsp_uart_booot_init(&uart1_handle, bootloader_uart_rx_callback);
+}
+
 void bootloader_jump_to_app(uint32_t address)
 {
   const JumpStruct *vector = (const JumpStruct *) address;
@@ -135,12 +144,12 @@ static bool check_info_request(uint8_t *rx_buf, uint32_t rx_len)
   buf[rx_len] = '\0';
 
   // Check INFO command
-  if (strncmp(buf, "INFO=", 5) != 0)
+  if (strncmp((char *)buf, "INFO=", 5) != 0)
   {
     return false;
   }
 
-  char *p = buf + 5;
+  char *p = (char *)(buf + 5);
 
   /* Take SIZE */
   uint32_t size  = 0;
@@ -184,6 +193,34 @@ static bool check_info_request(uint8_t *rx_buf, uint32_t rx_len)
   }
 
   return true;
+}
+
+static void bootloader_uart_rx_callback(void)
+{
+  // Return when USB connected
+  if ((g_bootloader_info.modem == MODEM_USB) && (g_bootloader_info.status != BOOTLOADER_IDLE))
+  {
+    return;
+  }
+
+  // Hanle BLE data
+  if (strncmp((char *) uart1_handle.buffer, BLE_CONNECTED, strlen(BLE_CONNECTED)) == 0)
+  {
+    g_bootloader_info.modem = MODEM_BLE;
+    UART_BOOT_DISABLE_IDLE(uart1_handle);
+    UART_BOOT_START_DMA(uart1_handle);
+  }
+  else if (strncmp((char *) uart1_handle.buffer, BLE_DISCONNECTED, strlen(BLE_DISCONNECTED)) == 0)
+  {
+    g_bootloader_info.modem = MODEM_USB;
+    UART_BOOT_ENABLE_IDLE(uart1_handle);
+    UART_BOOT_START_DMA(uart1_handle);
+  }
+  // Handle if received enough data
+  else if (UART_BOOT_GET_IDLE_COUNT(uart1_handle) == sizeof(uart1_handle.buffer))
+  {
+    g_bootloader_info.is_data_received = true;
+  }
 }
 
 /* End of file -------------------------------------------------------- */
