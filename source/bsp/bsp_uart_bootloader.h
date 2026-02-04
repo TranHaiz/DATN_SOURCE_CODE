@@ -19,7 +19,8 @@
 #include "common_type.h"
 
 /* Public defines ----------------------------------------------------- */
-#define UART_WRITE_TIMEOUT (1000)
+#define UART_BOOT_WRITE_TIMEOUT (100)  // 100 ms timeout
+#define UART_BOOT_READ_TIMEOUT  (100)  // 100 ms timeout
 
 /* Public enumerate/structure ----------------------------------------- */
 typedef struct
@@ -45,7 +46,8 @@ extern uart_handle_t uart1_handle;
 /* Public function prototypes ----------------------------------------- */
 status_function_t bsp_uart_booot_init(uart_handle_t *huart, uart_boot_cb callback);
 status_function_t bsp_uart_booot_deinit(uart_handle_t *huart);
-status_function_t bsp_usart_init_dma_idle(uart_handle_t *huart);
+status_function_t
+bsp_uart_boot_send_and_wait_poll(uart_handle_t *huart, uint8_t *data, uint8_t *resp, uint16_t timeout);
 
 #endif  // __UART_H
 

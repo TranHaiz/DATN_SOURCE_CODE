@@ -33,6 +33,7 @@ typedef enum
 } status_function_t;
 
 /* Public macros ------------------------------------------------------ */
+#define STRING2NUMBER(x) #x
 /* Public variables --------------------------------------------------- */
 /* Public function prototypes ----------------------------------------- */
 

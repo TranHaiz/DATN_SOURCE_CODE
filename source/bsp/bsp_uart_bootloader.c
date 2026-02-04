@@ -14,6 +14,8 @@
 /* Includes ----------------------------------------------------------- */
 #include "bsp_uart_bootloader.h"
 
+#include "ble_at.h"
+
 /* Private defines ---------------------------------------------------- */
 #define UART_DMA_IDLE_BUFFER_SIZE (1024)  // 1KB buffer size
 
@@ -35,6 +37,7 @@ uart_handle_t uart1_handle = {
 
 /* Private function prototypes ---------------------------------------- */
 uart_boot_cb uart_boot_callback = NULL;
+static void  bsp_uart_boot_check_and_change_baud(uart_handle_t *huart);
 
 /* Function definitions ----------------------------------------------- */
 status_function_t bsp_uart_booot_init(uart_handle_t *huart, uart_boot_cb callback)
@@ -43,6 +46,9 @@ status_function_t bsp_uart_booot_init(uart_handle_t *huart, uart_boot_cb callbac
   {
     return STATUS_ERROR;
   }
+
+  // Check and change baud rate before start DMA receive
+  bsp_uart_boot_check_and_change_baud(huart);
 
   status_function_t ret;
   uart_boot_callback = callback;
@@ -61,6 +67,59 @@ status_function_t bsp_uart_booot_deinit(uart_handle_t *huart)
   return ret;
 }
 
+status_function_t bsp_uart_boot_send_and_wait(uart_handle_t *huart, uint8_t *data, uint8_t *resp, uint16_t timeout)
+{
+  if (huart == NULL || data == NULL || resp == NULL)
+  {
+    return STATUS_ERROR;
+  }
+
+  // Send data
+  status_function_t ret;
+  ret = (status_function_t) HAL_UART_Transmit(huart->handle, data, strlen((char *) data), UART_BOOT_WRITE_TIMEOUT);
+  if (ret != STATUS_OK)
+  {
+    return ret;
+  }
+
+  // Wait for response
+  uint32_t start_tick = HAL_GetTick();
+  uint32_t resp_index = 0;
+  while ((HAL_GetTick() - start_tick) < timeout)
+  {
+    uint32_t idle_count  = UART_BOOT_GET_IDLE_COUNT(*huart);
+    uint32_t data_length = sizeof(huart->buffer) - idle_count;
+    while (resp_index < data_length)
+    {
+      if (huart->buffer[resp_index] == resp[resp_index])
+      {
+        resp_index++;
+        if (resp[resp_index] == '\0')
+        {
+          // Full response received
+          if (strcmp((char *) resp, BLE_AT_RESP_OK) == 0)
+          {
+            return STATUS_OK;
+          }
+          else
+          {
+            return STATUS_ERROR;
+          }
+        }
+      }
+      else
+      {
+        // Mismatch response
+        return STATUS_ERROR;
+      }
+
+      HAL_Delay(1);
+    }
+  }
+
+  return STATUS_TIMEOUT;
+}
+
 /* Private definitions ----------------------------------------------- */
 void HAL_UART_IdleCallback(UART_HandleTypeDef *huart)
 {
@@ -70,6 +129,20 @@ void HAL_UART_IdleCallback(UART_HandleTypeDef *huart)
     if (uart_boot_callback != NULL)
     {
       uart_boot_callback();
+    }
+  }
+}
+
+static void bsp_uart_boot_check_and_change_baud(uart_handle_t *huart)
+{
+  for (uint8_t i = 2; i <= 8; i++)
+  {
+    if (bsp_uart_boot_send_and_wait(huart, BLE_AT_CMD, BLE_AT_RESP_OK, UART_BOOT_READ_TIMEOUT) == STATUS_OK)
+    {
+      // Change baud rate
+      huart->handle->Init.BaudRate = BAUD_RATE_LIST[i];
+      HAL_UART_Init(huart->handle);
+      break;
     }
   }
 }
